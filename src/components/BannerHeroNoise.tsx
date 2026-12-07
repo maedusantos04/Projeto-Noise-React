@@ -81,54 +81,55 @@ function BannerHeroNoise({ busca, onBuscaChange, onLogoClick }: BannerHeroNoiseP
       </header>
 
       {/* Composição central exata da imagem: Doberman halftone (esq) + Tipografia gigante NOISE (dir) */}
-      <div className="relative h-[240px] sm:h-[340px] lg:h-[430px] w-full overflow-hidden">
-        {/* Tipografia gigante NOISE em contorno e preenchimento translúcido */}
+      <div className="relative h-[240px] sm:h-[340px] lg:h-[430px] w-full overflow-hidden flex items-end justify-center px-2 sm:px-6">
+        {/* Doberman em retícula P&B com corrente na base */}
+        <img
+          src={dobermanCutout}
+          alt="Doberman em retícula preta e branca do banner NOISE"
+          className="relative z-20 h-[94%] sm:h-[99%] w-auto max-w-[44%] shrink-0 object-contain object-bottom grayscale contrast-115 pointer-events-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.4)]"
+        />
+
+        {/* Tipografia gigante NOISE colada ao focinho do doberman e centralizada em conjunto */}
         <div
-          className="absolute inset-y-0 left-[25%] sm:left-[26%] right-2 sm:right-8 flex items-end pb-4 sm:pb-7 lg:pb-9 pointer-events-none z-10"
+          className="relative z-10 h-[76%] sm:h-[82%] lg:h-[84%] aspect-[850/355] max-w-[58%] sm:max-w-[60%] lg:max-w-none shrink -ml-3 sm:-ml-6 lg:-ml-8 mb-3 sm:mb-6 lg:mb-8 pointer-events-none flex items-end"
           aria-hidden="true"
         >
           <svg
-            viewBox="0 0 1120 380"
-            className="w-full h-[80%] sm:h-[88%] overflow-visible"
-            preserveAspectRatio="xMidYMax meet"
+            viewBox="0 0 850 355"
+            className="w-full h-full overflow-visible"
+            preserveAspectRatio="xMinYMax meet"
           >
             <defs>
               <linearGradient id="noise-wordmark-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgba(255, 255, 255, 0.12)" />
-                <stop offset="70%" stopColor="rgba(255, 255, 255, 0.05)" />
-                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.02)" />
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 0.16)" />
+                <stop offset="65%" stopColor="rgba(255, 255, 255, 0.08)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.03)" />
               </linearGradient>
               <linearGradient id="noise-wordmark-stroke" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgba(255, 255, 255, 0.45)" />
-                <stop offset="85%" stopColor="rgba(255, 255, 255, 0.25)" />
-                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.12)" />
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 0.55)" />
+                <stop offset="80%" stopColor="rgba(255, 255, 255, 0.35)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.18)" />
               </linearGradient>
             </defs>
             <text
-              x="50%"
-              y="348"
-              textAnchor="middle"
+              x="0"
+              y="340"
+              textAnchor="start"
               fill="url(#noise-wordmark-fill)"
               stroke="url(#noise-wordmark-stroke)"
-              strokeWidth="2.2"
+              strokeWidth="2.5"
               style={{
                 fontFamily: 'Anton, Impact, "Arial Black", sans-serif',
-                fontSize: "400px",
-                fontWeight: 900,
-                letterSpacing: "0.02em",
+                fontSize: "390px",
+                fontWeight: 400,
+                letterSpacing: "0.03em",
+                paintOrder: "stroke fill",
               }}
             >
               NOISE
             </text>
           </svg>
         </div>
-
-        {/* Doberman em retícula P&B com corrente na base esquerda */}
-        <img
-          src={dobermanCutout}
-          alt="Doberman em retícula preta e branca do banner NOISE"
-          className="absolute bottom-0 left-1 sm:left-5 z-20 h-[96%] sm:h-[99%] w-auto max-w-[52%] object-contain object-bottom grayscale contrast-115 pointer-events-none drop-shadow-[0_10px_20px_rgba(0,0,0,0.4)]"
-        />
 
         <h1 className="sr-only">NOISE — Sound of the Streets</h1>
       </div>

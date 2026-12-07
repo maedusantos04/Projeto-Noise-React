@@ -3,7 +3,9 @@ import { ArrowRight, Clock, Disc3, Play, Radio, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { listarGeneros } from "../../api/generos";
 import { listarMusicas } from "../../api/musicas";
+import abandonShame from "../../assets/abandon_shame.jpg";
 import rapperHalftone from "../../assets/rapper_halftone.jpg";
+import streetBg from "../../assets/street_bg.jpg";
 import BannerHeroNoise from "../../components/BannerHeroNoise";
 import CardMusica from "../../components/CardMusica";
 import ClipeModal from "../../components/ClipeModal";
@@ -116,8 +118,20 @@ function Home() {
 
       
       <section className="relative overflow-hidden bg-[#050505] px-5 sm:px-10 lg:px-14 py-12 sm:py-16">
+        {/* Fundo urbano com asfalto molhado e brilho vermelho */}
+        <img
+          src={streetBg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-100"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-black/20"
+        />
+
         {/* Estrela em contorno vermelho na borda direita */}
-        <StarburstOutlineWatermark className="pointer-events-none select-none absolute -right-28 top-6 w-72 h-72 sm:w-96 sm:h-96 opacity-90" />
+        <StarburstOutlineWatermark className="pointer-events-none select-none absolute -right-28 top-6 w-72 h-72 sm:w-96 sm:h-96 opacity-90 z-[1]" />
 
         <div className="relative z-10 max-w-7xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
@@ -314,11 +328,24 @@ function Home() {
         </section>
       )}
 
-      {/* 4. SEÇÃO PRETA INFERIOR: TOP FAIXAS + SEÇÕES POR GÊNERO */}
-      <section className="bg-[#050505] px-5 sm:px-10 lg:px-14 py-14 space-y-14">
-        <div className="max-w-7xl mx-auto space-y-14">
-          {/* Lista Top Faixas */}
-          <div>
+      {/* 4. SEÇÃO PRETA INFERIOR: ARTE LATERAL + TOP FAIXAS + SEÇÕES POR GÊNERO */}
+      <section className="bg-[#050505] px-5 sm:px-10 lg:px-14 py-14">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Esquerda: Arte editorial emoldurada (espelhando o destaque vermelho acima) */}
+          <div className="lg:col-span-4 lg:sticky lg:top-8 flex justify-center lg:justify-start">
+            <div className="w-full max-w-[340px] lg:max-w-none rounded-2xl overflow-hidden bg-[#f2ede2] border-4 border-black shadow-[12px_12px_0px_#E80E14]">
+              <img
+                src={abandonShame}
+                alt="Abandon Shame — NOISE Editorial"
+                className="w-full h-auto object-cover"
+              />
+            </div>
+          </div>
+
+          {/* Direita: Catálogo completo + seções por gênero */}
+          <div className="lg:col-span-8 space-y-14 min-w-0">
+            {/* Lista Top Faixas */}
+            <div>
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
                 <p className="text-xs font-mono uppercase tracking-widest text-[#E80E14]">
@@ -339,14 +366,14 @@ function Home() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#0B0B0B] overflow-hidden divide-y divide-white/5">
+            <div className="space-y-3">
               {musicasFiltradas.map((musica, index) => (
                 <div
                   key={musica.idMusica}
-                  className="group flex items-center justify-between gap-4 px-4 sm:px-6 py-3.5 hover:bg-[#141414] transition-colors"
+                  className="group flex items-center justify-between gap-4 px-4 sm:px-6 py-4 rounded-2xl bg-gradient-to-r from-[#131313] via-[#101010] to-[#0D0D0D] hover:from-[#1D0B0D] hover:via-[#141111] hover:to-[#111111] border border-white/12 hover:border-[#E80E14]/70 shadow-lg hover:shadow-[0_0_26px_rgba(232,14,20,0.22)] hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <div className="flex items-center gap-4 min-w-0 flex-1">
-                    <span className="w-6 text-right font-mono text-xs text-neutral-500 group-hover:text-[#E80E14] font-bold shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#E80E14]/15 border border-[#E80E14]/35 text-[#E80E14] group-hover:bg-[#E80E14] group-hover:text-white flex items-center justify-center font-mono text-xs font-bold shrink-0 transition-colors">
                       {String(index + 1).padStart(2, "0")}
                     </span>
 
@@ -354,7 +381,7 @@ function Home() {
                       type="button"
                       onClick={() => setMusicaTocando(musica)}
                       aria-label={`Tocar ${musica.nomeMusica}`}
-                      className="relative w-12 h-12 rounded-md overflow-hidden bg-black shrink-0 cursor-pointer"
+                      className="relative w-14 h-14 rounded-lg overflow-hidden bg-black ring-1 ring-white/15 group-hover:ring-[#E80E14]/70 shrink-0 cursor-pointer transition-all"
                     >
                       {musica.imagemCapa ? (
                         <img
@@ -368,20 +395,22 @@ function Home() {
                         </div>
                       )}
                       <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Play className="w-4 h-4 text-white fill-current" />
+                        <Play className="w-5 h-5 text-white fill-current" />
                       </span>
                     </button>
 
                     <div className="min-w-0">
                       <Link
                         to={`/detalhes/${musica.idMusica}`}
-                        className="block text-sm sm:text-base font-bold text-white hover:text-[#E80E14] transition-colors truncate"
+                        className="block text-base sm:text-lg font-bold text-white group-hover:text-[#ff4b50] transition-colors truncate"
                       >
                         {musica.nomeMusica}
                       </Link>
-                      <p className="text-xs text-neutral-400 truncate">
+                      <p className="text-xs text-neutral-300 truncate mt-0.5">
                         {musica.nomeArtista || "Artista desconhecido"} ·{" "}
-                        {extrairAno(musica.dataLancamento)}
+                        <span className="font-mono text-neutral-400">
+                          {extrairAno(musica.dataLancamento)}
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -390,7 +419,7 @@ function Home() {
                     {musica.idGeneroMusicals?.map((g) => (
                       <span
                         key={g.idGeneroMusical}
-                        className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold uppercase text-neutral-300"
+                        className="px-3 py-1 rounded-full bg-[#E80E14]/15 border border-[#E80E14]/35 text-[11px] font-bold uppercase text-red-200"
                       >
                         {nomeDoGenero(g)}
                       </span>
@@ -398,14 +427,14 @@ function Home() {
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="hidden sm:inline-flex items-center gap-1 font-mono text-xs text-neutral-400">
-                      <Clock className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 font-mono text-xs text-neutral-300">
+                      <Clock className="w-3.5 h-3.5 text-[#E80E14]" />
                       {formatarDuracao(musica.duracao)}
                     </span>
 
                     <Link
                       to={`/detalhes/${musica.idMusica}`}
-                      className="px-3.5 py-1.5 rounded-full border border-white/15 hover:border-[#E80E14] hover:bg-[#E80E14] text-[11px] font-bold uppercase tracking-wider text-neutral-200 hover:text-white transition-colors"
+                      className="px-4 py-2 rounded-full bg-[#E80E14]/15 border border-[#E80E14]/50 hover:border-[#E80E14] hover:bg-[#E80E14] text-[11px] font-bold uppercase tracking-wider text-white transition-colors"
                     >
                       Detalhes
                     </Link>
@@ -436,11 +465,11 @@ function Home() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {faixasDoGenero.map((musica) => (
                     <div
                       key={musica.idMusica}
-                      className="group flex items-center justify-between gap-3 p-3 rounded-xl bg-[#0F0F0F] hover:bg-[#181818] border border-white/10 transition-colors"
+                      className="group flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#111111] hover:bg-[#1A0D0E] border border-white/12 hover:border-[#E80E14]/60 shadow-md hover:shadow-[0_0_20px_rgba(232,14,20,0.18)] hover:-translate-y-0.5 transition-all"
                     >
                       <button
                         type="button"
@@ -483,6 +512,7 @@ function Home() {
               </div>
             );
           })}
+          </div>
         </div>
       </section>
 
@@ -493,13 +523,17 @@ function Home() {
           <span className="mx-6">✦</span>
           <span className="mx-6">O RAP É COMPROMISSO</span>
           <span className="mx-6">✦</span>
-          <span className="mx-6">MUSICBANK WEBAPI</span>
+          <span className="mx-6">NOISE · SOUND OF THE STREETS</span>
+          <span className="mx-6">✦</span>
+          <span className="mx-6">O RAP É COMPROMISSO</span>
           <span className="mx-6">✦</span>
           <span className="mx-6">NOISE · SOUND OF THE STREETS</span>
           <span className="mx-6">✦</span>
           <span className="mx-6">O RAP É COMPROMISSO</span>
           <span className="mx-6">✦</span>
-          <span className="mx-6">MUSICBANK WEBAPI</span>
+          <span className="mx-6">NOISE · SOUND OF THE STREETS</span>
+          <span className="mx-6">✦</span>
+          <span className="mx-6">O RAP É COMPROMISSO</span>
           <span className="mx-6">✦</span>
         </div>
       </div>

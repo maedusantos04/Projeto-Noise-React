@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Disc3, Pencil, Play, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { cadastrarAlbum, listarAlbuns } from "../../api/albuns";
 import { cadastrarGenero, listarGeneros } from "../../api/generos";
 import {
   cadastrarMusica,
@@ -12,6 +13,7 @@ import ClipeModal from "../../components/ClipeModal";
 import MenuLateral from "../../components/MenuLateral";
 import MenuUsuario from "../../components/MenuUsuario";
 import { extrairAno, formatarData, formatarDuracao, nomeDoGenero } from "../../services/formatters";
+import type { Album } from "../../types/album";
 import type { GeneroMusical } from "../../types/genero";
 import type { Musica } from "../../types/musica";
 
@@ -24,17 +26,25 @@ function Musicas() {
   const [modoCapa, setModoCapa] = useState<"url" | "arquivo">("url");
   const [imagemCapa, setImagemCapa] = useState("");
   const [arquivoImagem, setArquivoImagem] = useState<File | null>(null);
+  const [idAlbum, setIdAlbum] = useState("");
   const [generosSelecionados, setGenerosSelecionados] = useState<number[]>([]);
   const [idEdicao, setIdEdicao] = useState<number | null>(null);
 
   const [musicas, setMusicas] = useState<Musica[]>([]);
   const [generos, setGeneros] = useState<GeneroMusical[]>([]);
+  const [albuns, setAlbuns] = useState<Album[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
 
   const [popupGenero, setPopupGenero] = useState(false);
   const [nomeNovoGenero, setNomeNovoGenero] = useState("");
+
+  const [popupAlbum, setPopupAlbum] = useState(false);
+  const [nomeNovoAlbum, setNomeNovoAlbum] = useState("");
+  const [artistaNovoAlbum, setArtistaNovoAlbum] = useState("");
+  const [dataNovoAlbum, setDataNovoAlbum] = useState("");
+  const [capaNovoAlbum, setCapaNovoAlbum] = useState("");
 
   const [busca, setBusca] = useState("");
   const [anoFiltro, setAnoFiltro] = useState("");
@@ -43,12 +53,14 @@ function Musicas() {
   async function carregarDados() {
     setCarregando(true);
     try {
-      const [respostaMusicas, respostaGeneros] = await Promise.all([
+      const [respostaMusicas, respostaGeneros, respostaAlbuns] = await Promise.all([
         listarMusicas(1, 100),
         listarGeneros(),
+        listarAlbuns(),
       ]);
       setMusicas(respostaMusicas.items);
       setGeneros(respostaGeneros);
+      setAlbuns(respostaAlbuns);
     } catch (error) {
       console.error("Erro ao carregar dados:", error);
       setMensagem({
@@ -87,6 +99,7 @@ function Musicas() {
     setImagemCapa("");
     setArquivoImagem(null);
     setModoCapa("url");
+    setIdAlbum("");
     setGenerosSelecionados([]);
     setIdEdicao(null);
 
@@ -115,6 +128,10 @@ function Musicas() {
       dados.append("ArquivoImagem", arquivoImagem);
     } else if (modoCapa === "url" && imagemCapa.trim()) {
       dados.append("ImagemCapa", imagemCapa.trim());
+    }
+
+    if (idAlbum) {
+      dados.append("IdAlbum", idAlbum);
     }
 
     generosSelecionados.forEach((id) => {
@@ -159,6 +176,7 @@ function Musicas() {
     setModoCapa("url");
     setImagemCapa(musica.imagemCapa || "");
     setArquivoImagem(null);
+    setIdAlbum(musica.album?.idAlbum ? String(musica.album.idAlbum) : musica.idAlbum ? String(musica.idAlbum) : "");
     setGenerosSelecionados(musica.idGeneroMusicals?.map((g) => g.idGeneroMusical) || []);
     setMensagem(null);
 
@@ -194,6 +212,32 @@ function Musicas() {
     } catch (error) {
       console.error("Erro ao cadastrar gênero:", error);
       alert("Não foi possível cadastrar o gênero (verifique se já existe).");
+    }
+  }
+
+  async function salvarAlbum(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!nomeNovoAlbum.trim()) return;
+
+    try {
+      const criado = await cadastrarAlbum({
+        nomeAlbum: nomeNovoAlbum.trim(),
+        nomeArtista: artistaNovoAlbum.trim() || nomeArtista.trim() || null,
+        dataLancamento: dataNovoAlbum || null,
+        capaAlbum: capaNovoAlbum.trim() || null,
+      });
+      const lista = await listarAlbuns();
+      setAlbuns(lista);
+      setIdAlbum(String(criado.idAlbum));
+      setNomeNovoAlbum("");
+      setArtistaNovoAlbum("");
+      setDataNovoAlbum("");
+      setCapaNovoAlbum("");
+      setPopupAlbum(false);
+      setMensagem({ tipo: "ok", texto: "Álbum cadastrado com sucesso!" });
+    } catch (error) {
+      console.error("Erro ao cadastrar álbum:", error);
+      alert("Não foi possível cadastrar o álbum.");
     }
   }
 
@@ -392,6 +436,38 @@ function Musicas() {
                 )}
               </div>
 
+              {/* Seleção de álbum */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="select-album" className="text-xs font-bold uppercase text-neutral-300">
+                    Álbum (opcional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setPopupAlbum(true)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#E80E14] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Novo álbum</span>
+                  </button>
+                </div>
+
+                <select
+                  id="select-album"
+                  value={idAlbum}
+                  onChange={(e) => setIdAlbum(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#141414] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E80E14]"
+                >
+                  <option value="">Sem álbum vinculado</option>
+                  {albuns.map((a) => (
+                    <option key={a.idAlbum} value={a.idAlbum}>
+                      {a.nomeAlbum}
+                      {a.nomeArtista ? ` — ${a.nomeArtista}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Seleção de gêneros */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -513,6 +589,7 @@ function Musicas() {
                   <tr className="border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-neutral-400">
                     <th className="py-3 pr-4">Música</th>
                     <th className="py-3 px-4">Artista</th>
+                    <th className="py-3 px-4">Álbum</th>
                     <th className="py-3 px-4">Lançamento</th>
                     <th className="py-3 px-4">Gênero(s)</th>
                     <th className="py-3 px-4">Duração</th>
@@ -544,6 +621,18 @@ function Musicas() {
                         </div>
                       </td>
                       <td className="py-3 px-4 text-neutral-300">{m.nomeArtista || "-"}</td>
+                      <td className="py-3 px-4 text-xs text-neutral-300">
+                        {m.album?.idAlbum || m.idAlbum ? (
+                          <Link
+                            to={`/album/${m.album?.idAlbum ?? m.idAlbum}`}
+                            className="text-[#E80E14] hover:text-white font-semibold transition-colors"
+                          >
+                            {m.album?.nomeAlbum || `Álbum #${m.idAlbum}`}
+                          </Link>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
                       <td className="py-3 px-4 font-mono text-xs text-neutral-400">
                         {formatarData(m.dataLancamento)}
                       </td>
@@ -630,6 +719,102 @@ function Musicas() {
                   onClick={() => {
                     setPopupGenero(false);
                     setNomeNovoGenero("");
+                  }}
+                  className="px-4 py-2 rounded-full bg-white/5 text-xs font-bold uppercase text-neutral-300 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-full bg-[#E80E14] text-xs font-bold uppercase text-white cursor-pointer"
+                >
+                  Salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de novo álbum */}
+      {popupAlbum && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setPopupAlbum(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[#111111] border border-white/15 p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-display text-2xl uppercase">Cadastrar Álbum</h3>
+            <form onSubmit={salvarAlbum} className="space-y-4">
+              <div>
+                <label htmlFor="novo-album-nome" className="block text-xs font-bold uppercase text-neutral-300 mb-1.5">
+                  Nome do álbum *
+                </label>
+                <input
+                  id="novo-album-nome"
+                  type="text"
+                  maxLength={100}
+                  required
+                  placeholder="Ex.: Máquina do Tempo"
+                  value={nomeNovoAlbum}
+                  onChange={(e) => setNomeNovoAlbum(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#181818] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E80E14]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="novo-album-artista" className="block text-xs font-bold uppercase text-neutral-300 mb-1.5">
+                  Artista
+                </label>
+                <input
+                  id="novo-album-artista"
+                  type="text"
+                  maxLength={100}
+                  placeholder="Ex.: Matuê"
+                  value={artistaNovoAlbum}
+                  onChange={(e) => setArtistaNovoAlbum(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#181818] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E80E14]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="novo-album-data" className="block text-xs font-bold uppercase text-neutral-300 mb-1.5">
+                  Data de lançamento
+                </label>
+                <input
+                  id="novo-album-data"
+                  type="date"
+                  value={dataNovoAlbum}
+                  onChange={(e) => setDataNovoAlbum(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#181818] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E80E14]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="novo-album-capa" className="block text-xs font-bold uppercase text-neutral-300 mb-1.5">
+                  URL da capa do álbum
+                </label>
+                <input
+                  id="novo-album-capa"
+                  type="url"
+                  placeholder="https://.../capa-album.jpg"
+                  value={capaNovoAlbum}
+                  onChange={(e) => setCapaNovoAlbum(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#181818] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E80E14]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPopupAlbum(false);
+                    setNomeNovoAlbum("");
+                    setArtistaNovoAlbum("");
+                    setDataNovoAlbum("");
+                    setCapaNovoAlbum("");
                   }}
                   className="px-4 py-2 rounded-full bg-white/5 text-xs font-bold uppercase text-neutral-300 cursor-pointer"
                 >

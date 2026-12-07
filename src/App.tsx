@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Album from "./pages/Album/Album";
 import Detalhes from "./pages/Detalhes/Detalhes";
 import Home from "./pages/Home/Home";
 import Login from "./pages/Login/Login";
@@ -16,6 +17,7 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/detalhes/:id" element={<Detalhes />} />
+        <Route path="/album/:id" element={<Album />} />
 
         {/* Rotas que exigem login (JWT válido) */}
         <Route element={<RotaProtegida />}>

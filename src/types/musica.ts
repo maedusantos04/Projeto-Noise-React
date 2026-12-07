@@ -1,3 +1,4 @@
+import type { Album } from "./album";
 import type { GeneroMusical } from "./genero";
 
 export interface Musica {
@@ -8,6 +9,8 @@ export interface Musica {
   dataLancamento: string;
   duracao: number;
   imagemCapa: string | null;
+  idAlbum?: number | null;
+  album?: Album | null;
   idGeneroMusicals: GeneroMusical[];
 }
 

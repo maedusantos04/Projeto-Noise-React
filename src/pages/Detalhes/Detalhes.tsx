@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Calendar, Clock, Disc3, ExternalLink, Play } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Clock,
+  Disc3,
+  ExternalLink,
+  FileText,
+  X,
+} from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { buscarMusicaPorId } from "../../api/musicas";
 import MenuLateral from "../../components/MenuLateral";
@@ -14,11 +23,62 @@ import {
 } from "../../services/formatters";
 import type { Musica } from "../../types/musica";
 
+async function buscarLetraOnline(nomeMusica: string, nomeArtista?: string | null): Promise<string | null> {
+  const titulo = nomeMusica.trim();
+  const artista = (nomeArtista || "").trim();
+
+  if (artista) {
+    try {
+      const params = new URLSearchParams({ track_name: titulo, artist_name: artista });
+      const res = await fetch(`https://lrclib.net/api/get?${params.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as { plainLyrics?: string };
+        if (data.plainLyrics?.trim()) return data.plainLyrics.trim();
+      }
+    } catch {
+      // ignora e tenta fallback
+    }
+  }
+
+  try {
+    const params = new URLSearchParams({ track_name: titulo });
+    const res = await fetch(`https://lrclib.net/api/search?${params.toString()}`);
+    if (res.ok) {
+      const lista = (await res.json()) as Array<{ plainLyrics?: string }>;
+      const encontrada = lista.find((item) => item.plainLyrics?.trim());
+      if (encontrada?.plainLyrics) return encontrada.plainLyrics.trim();
+    }
+  } catch {
+    // ignora e tenta fallback
+  }
+
+  if (artista) {
+    try {
+      const res = await fetch(
+        `https://api.lyrics.ovh/v1/${encodeURIComponent(artista)}/${encodeURIComponent(titulo)}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { lyrics?: string };
+        if (data.lyrics?.trim()) return data.lyrics.trim();
+      }
+    } catch {
+      // sem letra disponível
+    }
+  }
+
+  return null;
+}
+
 function Detalhes() {
   const { id } = useParams();
   const [musica, setMusica] = useState<Musica | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+
+  const [modalLetra, setModalLetra] = useState(false);
+  const [carregandoLetra, setCarregandoLetra] = useState(false);
+  const [letra, setLetra] = useState<string | null>(null);
+  const [letraBuscada, setLetraBuscada] = useState(false);
 
   useEffect(() => {
     const idMusica = Number(id);
@@ -27,6 +87,9 @@ function Detalhes() {
       setCarregando(true);
       setErro("");
       setMusica(null);
+      setLetra(null);
+      setLetraBuscada(false);
+      setModalLetra(false);
 
       try {
         const resposta = await buscarMusicaPorId(idMusica);
@@ -51,7 +114,23 @@ function Detalhes() {
     }
   }, [id]);
 
+  async function abrirLetra() {
+    if (!musica) return;
+    setModalLetra(true);
+
+    if (letraBuscada) return;
+    setCarregandoLetra(true);
+    const resultado = await buscarLetraOnline(musica.nomeMusica, musica.nomeArtista);
+    setLetra(resultado);
+    setLetraBuscada(true);
+    setCarregandoLetra(false);
+  }
+
   const youtubeId = extrairYoutubeId(musica?.clipeMusica);
+  const albumId = musica?.album?.idAlbum ?? musica?.idAlbum ?? null;
+  const termoBuscaLetra = encodeURIComponent(
+    `${musica?.nomeMusica ?? ""} ${musica?.nomeArtista ?? ""}`.trim()
+  );
 
   return (
     <div className="min-h-screen bg-[#050505] text-white flex flex-col lg:flex-row">
@@ -151,22 +230,39 @@ function Detalhes() {
                     </p>
                     <p className="text-xs text-neutral-500 font-mono">{musica.duracao} segundos</p>
                   </div>
+
+                  {albumId && (
+                    <Link
+                      to={`/album/${albumId}`}
+                      className="group col-span-2 sm:col-span-1 p-4 rounded-xl bg-gradient-to-br from-[#E80E14]/25 via-[#1B090B] to-[#101010] hover:from-[#E80E14]/35 hover:to-[#181818] border border-[#E80E14]/60 hover:border-[#E80E14] shadow-[0_0_24px_rgba(232,14,20,0.18)] hover:shadow-[0_0_32px_rgba(232,14,20,0.38)] hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <p className="text-[11px] font-mono uppercase text-red-200/80 flex items-center gap-1.5">
+                          <Disc3 className="w-3.5 h-3.5 text-[#E80E14]" />
+                          Álbum
+                        </p>
+                        <p className="text-base font-bold text-white mt-1 truncate">
+                          {musica.album?.nomeAlbum || `Álbum #${albumId}`}
+                        </p>
+                      </div>
+                      <span className="mt-2 inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#E80E14] text-white text-[10px] font-bold uppercase tracking-wider group-hover:bg-[#ff1d23] transition-colors">
+                        <span>Entrar no álbum</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </Link>
+                  )}
                 </div>
 
-                {musica.clipeMusica && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <a
-                      href={musica.clipeMusica}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#E80E14] hover:bg-[#ff1d23] text-white text-xs font-bold uppercase tracking-wider transition-colors"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>Abrir Clipe Original</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={abrirLetra}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#E80E14] hover:bg-[#ff1d23] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Ver Letra da Música</span>
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -190,6 +286,81 @@ function Detalhes() {
           </div>
         )}
       </main>
+
+      {/* Modal de Letra da Música */}
+      {modalLetra && musica && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Letra de ${musica.nomeMusica}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          onClick={() => setModalLetra(false)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-[#0F0F0F] border border-white/15 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
+              <div className="min-w-0">
+                <p className="text-[11px] font-mono uppercase tracking-widest text-[#E80E14]">
+                  LETRA DA MÚSICA
+                </p>
+                <h3 className="font-display text-2xl text-white uppercase truncate">
+                  {musica.nomeMusica}
+                </h3>
+                <p className="text-xs text-neutral-400 truncate">
+                  {musica.nomeArtista || "Artista não informado"}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setModalLetra(false)}
+                aria-label="Fechar letra"
+                className="w-9 h-9 rounded-full bg-white/5 hover:bg-[#E80E14] text-neutral-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              {carregandoLetra ? (
+                <p className="text-sm text-neutral-400">Buscando letra da música...</p>
+              ) : letra ? (
+                <pre className="whitespace-pre-wrap font-sans text-sm sm:text-base leading-relaxed text-neutral-200">
+                  {letra}
+                </pre>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm text-neutral-300">
+                    Não encontramos a letra automaticamente na base pública para esta faixa. Você pode consultá-la diretamente:
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <a
+                      href={`https://www.letras.mus.br/?q=${termoBuscaLetra}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#E80E14] hover:bg-[#ff1d23] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                    >
+                      <span>Buscar no Letras.mus.br</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href={`https://genius.com/search?q=${termoBuscaLetra}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                    >
+                      <span>Buscar no Genius</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
